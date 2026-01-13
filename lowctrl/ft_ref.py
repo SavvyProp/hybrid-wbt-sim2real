@@ -42,7 +42,7 @@ def f_mag_q(w, ids):
     # Clip and exponentiate
     logits = -jnp.clip(w, -10.0, 10.0)          # (E,)
     scale_lin = jnp.exp(logits)               # (E,)
-    scale_ang = scale_lin * 60.0              # (E,)
+    scale_ang = scale_lin * 10.0              # (E,)
 
     # Build per-effector 6-tuple: [lin, lin, lin, ang, ang, ang]
     lin3 = jnp.repeat(scale_lin[:, None], 3, axis=1)  # (E,3)

@@ -10,7 +10,7 @@ mj_model = mujoco.MjModel.from_xml_path('models/booster_t1_pgnd/t1.xml')
 data = mujoco.MjData(mj_model)
 viewer = mujoco.viewer.launch_passive(mj_model, data)
 
-run = "CMU_17_06"
+run = "CMU_41_02"
 model = "ft"
 if model == "ft":
     controller = FTController(mj_model, 
@@ -80,6 +80,8 @@ def get_body_info(mj_model: mujoco.MjModel, mj_data: mujoco.MjData, body_names):
 
     return pos, vel, angvel
 
+import time
+st = time.time()
 for c in range(controller.duration):
     controller.eval_action(data)
     #print(pd_controller.action)
@@ -97,7 +99,9 @@ for c in range(controller.duration):
     body_angvel[c, :, :] = angvel
     joint_pos[c, :] = data.qpos[7:][controller.ids["mj_to_isaac"]]
     joint_torque[c, :] = data.ctrl[controller.ids["mj_to_isaac"]]
-
+et = time.time()
+speedup = (et - st) / 10.0
+print("Speedup over real time: ", speedup)
 np.savez("data/{}/{}/mj_track.npz".format(model, run),
          **{
              "body_pos": body_pos,
