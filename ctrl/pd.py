@@ -36,12 +36,22 @@ class PDController:
         joint_pos = self.prev_joint_pos[0, :][self.ids["isaac_to_mj"]]
         base_pos = self.prev_body_pos[0, 0, :]
         base_quat = self.prev_body_quat[0, 0, :]
-        mj_qpos = np.concatenate([base_pos, base_quat, joint_pos], axis = -1)
 
+        joint_pos = np.array([
+        0.0, 0.0,
+        0.2, -1.35, 0.0, -0.5,
+        0.0, 0.0, 0.0,
+        0.2, 1.35, 0.0, 0.5, 0.0,
+        0.0, 0.0, 0.0,
+        -0.2, 0.0, 0.0, 0.42, -0.23, 0.0,
+        -0.2, 0.0, 0.0, 0.42, -0.23, 0.0,
+        ])
+        mj_qpos = np.concatenate([base_pos, base_quat, joint_pos], axis = -1)
         joint_vel = self.prev_joint_vel[0, :][self.ids["isaac_to_mj"]]
         base_vel = self.prev_body_vel[0, 0, :]
         base_angvel = self.prev_body_angvel[0, 0, :]
         mj_qvel =  np.concatenate([base_vel, base_angvel, joint_vel], axis = -1)
+        mj_qvel = np.zeros_like(mj_qvel)
         return mj_qpos, mj_qvel
 
     def eval_action(self, mj_data):
@@ -51,12 +61,6 @@ class PDController:
             self.prev_joint_pos,
             self.prev_joint_vel
         ], axis = -1).astype(np.float32)
-
-        ref_anchor_pos_w = self.prev_body_pos[:, 0, :]
-        ref_anchor_ori_w = self.prev_body_quat[:, 0, :]
-
-        anchor_pos, anchor_rotmat = cobs.get_anchor_params(mj_data, ref_anchor_pos_w,
-                               ref_anchor_ori_w)
         
         base_linvel = cobs.base_linvel(mj_data, vel_adr = self.ids["linvel_adr"]).reshape(1, -1)
         base_angvel = cobs.base_angvel(mj_data, angvel_adr = self.ids["angvel_adr"]).reshape(1, -1)
@@ -75,8 +79,7 @@ class PDController:
             last_action
         ], axis = -1).astype(np.float32)
 
-        print("Last Action: ", last_action)
-
+        
         time = np.array([[self.counter]]).astype(np.float32)
         time = time.reshape(1, -1)
         
@@ -109,4 +112,4 @@ class PDController:
                            -self.ids["tau_limits"],
                            self.ids["tau_limits"])
         mj_data.ctrl = torque # * 0.
-        return torque
+        return pd_targets

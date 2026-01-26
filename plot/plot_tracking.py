@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-run = "CMU_41_02"
+run = "HDM_R"
 
 def load_data(model, run):
     isaac_data = np.load("data/{}/{}/tracking_play_data.npz".format(model, run))
@@ -21,7 +21,7 @@ def load_data(model, run):
     is_joint_pos = np.mean(isaac_data["joint_pos"], axis = 1)
     is_joint_torque = np.mean(isaac_data["joint_torque"], axis = 1)
 
-    mj_pos = mj_data["body_pos"] - mj_data["body_pos"][0:1, :, :] + is_pos[0:1, :, :]
+    mj_pos = mj_data["body_pos"]# - mj_data["body_pos"][0:1, :, :] + is_pos[0:1, :, :]
     mj_vel = mj_data["body_vel"]
     mj_angvel = mj_data["body_angvel"]
 
@@ -249,5 +249,5 @@ print("Max angular acceleration (|dω/dt|):", result[0], "at index", result[1], 
 eef_feature_error("vel", 0)
 eef_ref_err("vel", 0)
 eef_is_ref_err("vel", 0)
-plot_eef_feature("vel", 0, 0, range = [0, 450], title_prefix = "Base X Axis Velocity")
+plot_eef_feature("pos", 0, 0, range = [0, 450], title_prefix = "Base X Axis Position")
 plot_joint_pos(17)

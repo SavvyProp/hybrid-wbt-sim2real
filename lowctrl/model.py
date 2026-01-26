@@ -11,8 +11,8 @@ def get_jac(mj_model, mj_data, site_name, ids, is_mjx = True):
     Gets the jacobian of position and rotation for a site
     """
     site_id = ids["eef"][site_name]["site_id"]
-    body_id = ids["eef"][site_name]["body_id"]
-    point = mj_data.site_xpos[site_id]
+    #body_id = ids["eef"][site_name]["body_id"]
+    #point = mj_data.site_xpos[site_id]
     jacp = np.zeros((3, mj_model.nv))
     jacr = np.zeros((3, mj_model.nv))
     mujoco.mj_jacSite(mj_model, mj_data, jacp, jacr, site_id)
@@ -102,7 +102,70 @@ def get_kin_values(model, data, ids, is_mjx = True):
     com_pos = get_compos(data)
     return m, h, j_stack, jvp_, jac_com_, com_jvp, eef_pos, com_pos
 
-# ...existing code...
+def robot_mass_and_inertia_about_com(
+    mj_model: mujoco.MjModel,
+    default_qpos,
+    *,
+    include_world: bool = False,
+    data: mujoco.MjData | None = None,
+) -> tuple[float, np.ndarray, np.ndarray]:
+    """Compute total mass and inertia about the robot COM at a given pose.
+
+    Args:
+        mj_model: MuJoCo model.
+        default_qpos: qpos vector to evaluate (length mj_model.nq).
+        include_world: if False (default) excludes world body (id=0) from sums.
+        data: optionally reuse an existing MjData (will be modified).
+
+    Returns:
+        total_mass: float (kg)
+        I_com_world: (3,3) inertia matrix about robot COM expressed in world frame (kg*m^2)
+        com_world: (3,) robot COM position in world coordinates (m)
+    """
+    if data is None:
+        data = mujoco.MjData(mj_model)
+
+    qpos = np.asarray(default_qpos, dtype=float)
+    if qpos.shape[0] != mj_model.nq:
+        raise ValueError(f"default_qpos must have length {mj_model.nq}, got {qpos.shape[0]}")
+
+    data.qpos[:] = qpos
+    mujoco.mj_forward(mj_model, data)
+
+    start = 0 if include_world else 1
+    masses = np.asarray(mj_model.body_mass, dtype=float)
+    coms = np.asarray(data.xipos, dtype=float)  # body COM positions in world
+
+    total_mass = float(np.sum(masses[start:]))
+    if total_mass <= 0.0:
+        return 0.0, np.zeros((3, 3), dtype=float), np.zeros(3, dtype=float)
+
+    com_world = np.sum(masses[start:, None] * coms[start:], axis=0) / total_mass
+
+    xmat = np.asarray(data.xmat, dtype=float).reshape(mj_model.nbody, 3, 3)  # body->world
+    body_inertia_diag = np.asarray(mj_model.body_inertia, dtype=float)       # about body COM in body frame
+
+    I_com_world = np.zeros((3, 3), dtype=float)
+    I3 = np.eye(3, dtype=float)
+
+    for b in range(start, mj_model.nbody):
+        m = float(masses[b])
+        if m == 0.0:
+            continue
+
+        # Body inertia about its own COM in body frame (diagonal), rotate to world.
+        I_body = np.diag(body_inertia_diag[b])
+        R = xmat[b]
+        I_world = R @ I_body @ R.T
+
+        # Parallel axis shift from body COM to robot COM (both in world).
+        r = coms[b] - com_world
+        r2 = float(r @ r)
+        I_shift = m * (r2 * I3 - np.outer(r, r))
+
+        I_com_world += I_world + I_shift
+
+    return total_mass, I_com_world
 
 def compute_com_vel(mjx_model, mjx_data, method: str = "jac") -> jnp.ndarray:
     """
@@ -152,8 +215,23 @@ def jac_only_kin_values(model, data, ids, is_mjx = True):
     com_pos = get_compos(data)
     #com_pos = data.qpos[0:3]
     vel_ids = ids["joint_vel_ids"]
-    h = data.qfrc_bias[vel_ids]
+    # qfrc bias to grav only
+
+    qvel_2 = data.qvel.copy()
+    qacc_2 = data.qacc.copy()
+
+    data.qvel = jnp.zeros_like(data.qvel)
+    data.qacc = jnp.zeros_like(data.qacc)
+
+    grv = np.zeros(model.nv)
+    mujoco.mj_rne(model, data, 1, grv)
+    h = grv[vel_ids]
+    
+    data.qvel = qvel_2
+    data.qacc = qacc_2
+    
     #com_vel = compute_com_vel(model, data, method = "jac")
     #com_vel = data.cvel[0, 3:6]
     com_vel = data.qvel[0:3]
     return j_stack, eef_pos, com_pos, com_vel, h
+

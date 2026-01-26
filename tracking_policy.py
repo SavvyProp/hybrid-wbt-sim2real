@@ -1,24 +1,25 @@
 import numpy as np
 from ctrl.ft import FTController
 from ctrl.pd import PDController
+from lowctrl.contact import contact_force_world
 
 import mujoco
 import mujoco.viewer
 import time
 
-mj_model = mujoco.MjModel.from_xml_path('models/booster_t1_pgnd/t1.xml')
+mj_model = mujoco.MjModel.from_xml_path('models/booster_t1_pgnd/t1_29.xml')
 data = mujoco.MjData(mj_model)
 viewer = mujoco.viewer.launch_passive(mj_model, data)
 
-run = "CMU_41_02"
-model = "ft"
+run = "HDM_R"
+model = "pd"
 if model == "ft":
     controller = FTController(mj_model, 
                             policy="data/{}/{}/policy.onnx".format(model, run),
-                            duration = 500)
+                            duration = 496)
 else:
     controller = PDController(policy = "data/{}/{}/policy.onnx".format(model, run),
-                              duration = 500)
+                              duration = 496)
 
 data.qpos = controller.initial_pos
 data.qvel = controller.initial_vel
@@ -35,8 +36,12 @@ for j_id in range(mj_model.njnt):
 body_pos = np.zeros((controller.duration, 5, 3))
 body_vel = np.zeros((controller.duration, 5, 3))
 body_angvel = np.zeros((controller.duration, 5, 3))
-joint_pos = np.zeros((controller.duration, 23))
-joint_torque = np.zeros((controller.duration, 23))
+joint_pos = np.zeros((controller.duration, 29))
+action_pos = np.zeros((controller.duration, 29))
+joint_torque = np.zeros((controller.duration, 29))
+joint_torque_ff = np.zeros((controller.duration, 29))
+eef_force = np.zeros((controller.duration, 6 * 5))
+body_force = np.zeros((controller.duration, 2, 3))
 body_names = ["Trunk", 
               "left_foot_link", 
               "right_foot_link",
@@ -86,11 +91,11 @@ for c in range(controller.duration):
     controller.eval_action(data)
     #print(pd_controller.action)
     print("Time step: ", c)
-    for i in range(40):
+    for i in range(20):
         update_u_ff = False
-        if i % 2 == 0:
+        if i % 1 == 0:
             update_u_ff = True
-        controller.apply_torque(data, update_u_ff = update_u_ff)
+        act = controller.apply_torque(data, update_u_ff = update_u_ff)
         mujoco.mj_step(mj_model, data)
         viewer.sync()
     pos, vel, angvel = get_body_info(mj_model, data, body_names)
@@ -98,7 +103,15 @@ for c in range(controller.duration):
     body_vel[c, :, :] = vel
     body_angvel[c, :, :] = angvel
     joint_pos[c, :] = data.qpos[7:][controller.ids["mj_to_isaac"]]
+    action_pos[c, :] = act
     joint_torque[c, :] = data.ctrl[controller.ids["mj_to_isaac"]]
+    left_foot_force = contact_force_world(mj_model, data, controller.ids["eef"]["left_foot"]["body_id"])
+    right_foot_force = contact_force_world(mj_model, data, controller.ids["eef"]["right_foot"]["body_id"])
+    body_force[c, 0, :] = left_foot_force
+    body_force[c, 1, :] = right_foot_force
+    if model == "ft":
+        joint_torque_ff[c, :] = controller.u_ff[controller.ids["mj_to_isaac"]]
+        eef_force[c, :] = controller.f
 et = time.time()
 speedup = (et - st) / 10.0
 print("Speedup over real time: ", speedup)
@@ -109,6 +122,10 @@ np.savez("data/{}/{}/mj_track.npz".format(model, run),
              "body_angvel": body_angvel,
              "joint_pos": joint_pos,
              "joint_torque": joint_torque,
+             "joint_torque_ff": joint_torque_ff,
+             "action_pos": action_pos,
+             "body_force": body_force,
+             "eef_force": eef_force
          }
 )
 viewer.close()

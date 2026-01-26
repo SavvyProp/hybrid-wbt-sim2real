@@ -7,10 +7,13 @@ from lowctrl.qp_solve import schur_solve
 from lowctrl import qp_solve
 from flax import linen as nn
 
-GAIN_FAC = 0.5
+GAIN_FAC = 0.75
 
-def make_centroidal_a(eefpos, com_pos, ids):
+def make_centroidal_a(eefpos, com_pos, base_quat, ids):
     m_ang = ids["angular_inertia"]
+    # rotate m_ang to world frame
+    rot_mat = lmath.quat_to_rotmat(base_quat)
+    m_ang = rot_mat @ m_ang @ rot_mat.T
     anginv = jnp.linalg.inv(m_ang)
     mass = ids["mass"]
     r = eefpos - com_pos[None, :]
@@ -107,7 +110,7 @@ def centroidal_qacc_cons(big_a, g, com_ref):
 
 
 def ft_ref(eefpos, com_pos, 
-         jacs, tau_ref, com_ref, w, ids):
+         jacs, tau_ref, com_ref, w, base_quat, ids):
     weights = jnp.array([1e-3, 1e1])
     # Should be 1e0, 1e0
 
@@ -120,6 +123,7 @@ def ft_ref(eefpos, com_pos,
     a, g = make_centroidal_a(
                           eefpos,
                           com_pos,
+                          base_quat,
                           ids
                           )
     
@@ -153,7 +157,7 @@ def ft_ref(eefpos, com_pos,
     f_mag_q_weight = f.T @ (big_q_mag @ f) * weights[0]
     jtq_vec = tau - tau_ref
     jt_mag = jnp.sum(jtq_vec * jtq_vec * w_diag) * weights[1]
-    
+
     return tau, f, debug_dict
 
 def make_filt_state(ids):
@@ -183,11 +187,12 @@ def ctrl2components(data, act, ids):
     # des_pos, des_com_pos, w
     logits = ctrl2logits(act, ids)
     # Make des_pos operations
-    des_pos = logits["des_pos"][ids["isaac_to_mj"]] * ids["action_scale"] / GAIN_FAC
+    des_pos = logits["des_pos"][ids["isaac_to_mj"]] * ids["lg_action_scale"]
     offset = ids["default_joint_pos"][ids["isaac_to_mj"]]
+    
     des_pos = des_pos + offset
     #des_angvel = jnp.tanh(logits["des_com_angvel"]) * 1.0
-    des_angvel = logits["des_com_angvel"] * 0.20
+    des_angvel = logits["des_com_angvel"] * 0.50
     #des_com_vel = jnp.tanh(logits["des_com_vel"]) * 0.7
     des_com_vel = logits["des_com_vel"] * 0.25
     
@@ -203,9 +208,9 @@ def ctrl2components(data, act, ids):
     #tau = tau_naive * (1.0 - spd_fac * sign)
     tau = tau_naive
 
-    d_gain_lin = 8.0 #2.0
+    d_gain_lin = 15.0 #2.0
     #d_gain_lin = jnp.tanh(logits["d_gain"][0]) * 6.0 + 7.0
-    d_gain_angvel = 1.5 #0.10 #0.025
+    d_gain_angvel = 10.0 #0.10 #0.025
 
     outputs = {
         "des_pos": des_pos,
@@ -219,7 +224,7 @@ def ctrl2components(data, act, ids):
     return outputs
 
 def highlvlPD(data, com_vel, des_com_vel, des_angvel, lin_gain, ang_gain, ids):
-    qvel = data.qvel[ids["joint_vel_ids"]]
+    #qvel = data.qvel[ids["joint_vel_ids"]]
     #com_vel = qvel[0:3]
 
     world_com_vel = lmath.rotate_des_com_vel(des_com_vel, data)
@@ -227,23 +232,21 @@ def highlvlPD(data, com_vel, des_com_vel, des_angvel, lin_gain, ang_gain, ids):
     
     c_lin_p_gain = lin_gain
     com_acc = c_lin_p_gain * (world_com_vel - com_vel)
+    #com_acc_mag = jnp.linalg.norm(com_acc)
+    #new_com_acc_mag = jnp.clip(com_acc_mag, 0.0, 2.0)
+    #com_acc = com_acc * (new_com_acc_mag / (1e-6 + com_acc_mag))
 
-    print("World COM Vel: ", world_com_vel)
-    print("Real COM Vel: ", com_vel)
     
     c_ang_p_gain = ang_gain
     com_angacc = c_ang_p_gain * (world_angvel - data.qvel[3:6])
 
-    print("Com acc: ", com_acc)
-    print("Com ang acc: ", com_angacc)
-
+    
     com_accs = jnp.concatenate([com_acc, com_angacc], axis = 0)
 
 
     return com_accs, world_com_vel
 
-def step(model, data, act, ids, is_mjx = False, 
-         debug = False):
+def step(model, data, act, ids, is_mjx = False):
     output = ctrl2components(data, act, ids)
     des_pos = output["des_pos"]
     des_com_vel = output["des_com_vel"]
@@ -257,11 +260,12 @@ def step(model, data, act, ids, is_mjx = False,
     p_weight = ids["p_gains"]
     d_weight = ids["d_gains"]
 
-    qpos = data.qpos[ids["joint_pos_ids"]][7:]
-    qvel = data.qvel[ids["joint_vel_ids"]][6:]
+    qpos = data.qpos[7:]
+    qvel = data.qvel[6:]
 
     jacs, eefpos, com_pos, com_vel, h = lmodel.jac_only_kin_values(model, data, ids, is_mjx = is_mjx)
     #com_vel = data.qvel[ids["joint_vel_ids"]][0:3]
+    base_quat = data.qpos[3:7]
     
     com_accs, world_com_vel = highlvlPD(data, com_vel, des_com_vel, des_angvel,
                                         d_lin_gain, d_ang_gain, ids)
@@ -269,36 +273,24 @@ def step(model, data, act, ids, is_mjx = False,
     
     #s = jnp.where(nn.sigmoid(w) > 0.5, 1.0, 0.0)
     u_ff, f, norm_dict = ft_ref(
-        eefpos, com_pos, jacs, tau, com_accs, w, ids
+        eefpos, com_pos, jacs, tau, com_accs, w, base_quat, ids
     )
 
-    #nle_ff = h[6:]
-    #u_ff = u_ff # + nle_ff
+    nle_ff = h[6:]
+    u_ff = u_ff + nle_ff
     u_ff = jnp.clip(u_ff, -ids["tau_limits"] * 1.0, ids["tau_limits"] * 1.0)
     #u_ff = u_ff + nle_ff
 
     #p_weight = p_weight * (1.0 - torque_fac * 0.5)
-
-    pd_tau = p_weight * (des_pos - qpos) + d_weight * (0 - qvel)
-    pd_tau = pd_tau * GAIN_FAC
+    
+    #pd_tau = p_weight * GAIN_FAC * (des_pos - qpos) + d_weight * (0 - qvel)
+    p_tau = p_weight * GAIN_FAC * (des_pos - qpos)
+    d_tau = d_weight * (0 - qvel)
+    #exceed_limit_mask = jnp.where(qpos < ids["jnt_limits"][0, :] * 0.99, 1.0, 0.0) + jnp.where(qpos > ids["jnt_limits"][1, :] * 0.99, 1.0, 0.0)
+    pd_tau = p_tau + d_tau
+    #pd_tau = pd_tau
 
     #u_final = u * (pd_weight) + pd_tau * (1.0 - pd_weight)
     #u = jnp.clip(u, -ids["tau_limits"], ids["tau_limits"])
 
-    if debug:
-        debug_info = {
-            "pd_tau": pd_tau,
-            "u": u_ff,
-            "f": f,
-            "com_ref": com_accs,
-            "des_com_vel": world_com_vel,
-            "des_angvel": des_angvel,
-            "real_com_vel": com_vel,
-            "real_angvel": data.qvel[3:6],
-            "qp_errors": norm_dict["errors"],
-            "des_pos": des_pos,
-            "tau": tau,
-        }
-        return debug_info
-    else:
-        return u_ff, pd_tau
+    return u_ff, pd_tau, des_pos, f, nle_ff

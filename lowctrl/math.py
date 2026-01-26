@@ -133,6 +133,56 @@ def quat_wxyz_to_R(q):
     ], axis=-2)
     return R
 
+def quat_to_rotmat(q: jnp.ndarray) -> jnp.ndarray:
+    """Convert quaternion(s) to rotation matrix/matrices.
+
+    Convention: q = (w, x, y, z) as used by MuJoCo.
+
+    Args:
+        q: array of shape (4,) or (..., 4)
+
+    Returns:
+        Rotation matrix of shape (3, 3) or (..., 3, 3)
+    """
+    q = jnp.asarray(q)
+    # normalize for numerical stability
+    n = jnp.linalg.norm(q, axis=-1, keepdims=True)
+    q = q / jnp.clip(n, 1e-12, jnp.inf)
+
+    w, x, y, z = q[..., 0], q[..., 1], q[..., 2], q[..., 3]
+
+    ww = w * w
+    xx = x * x
+    yy = y * y
+    zz = z * z
+
+    wx = w * x
+    wy = w * y
+    wz = w * z
+    xy = x * y
+    xz = x * z
+    yz = y * z
+
+    r00 = ww + xx - yy - zz
+    r01 = 2.0 * (xy - wz)
+    r02 = 2.0 * (xz + wy)
+
+    r10 = 2.0 * (xy + wz)
+    r11 = ww - xx + yy - zz
+    r12 = 2.0 * (yz - wx)
+
+    r20 = 2.0 * (xz - wy)
+    r21 = 2.0 * (yz + wx)
+    r22 = ww - xx - yy + zz
+
+    return jnp.stack(
+        [
+            jnp.stack([r00, r01, r02], axis=-1),
+            jnp.stack([r10, r11, r12], axis=-1),
+            jnp.stack([r20, r21, r22], axis=-1),
+        ],
+        axis=-2,
+    )
 
 def rotate_des_com_vel_from_q(des_com_vel_base, base_quat_wxyz):
     """Rotate COM velocity from base frame to world frame using a quaternion.
