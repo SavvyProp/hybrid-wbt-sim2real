@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-run = "HDM_R"
+run = "CMU_41_02"
 
 def load_data(model, run):
     isaac_data = np.load("data/{}/{}/tracking_play_data.npz".format(model, run))
@@ -246,8 +246,8 @@ def plot_joint_pos(joint_index):
 result = max_angacc(ft_data["ref_angvel"][0:400, 0, :])
 print("Max angular acceleration (|dω/dt|):", result[0], "at index", result[1], "time", result[2], "s")
 
-eef_feature_error("vel", 0)
-eef_ref_err("vel", 0)
-eef_is_ref_err("vel", 0)
+eef_feature_error("pos", 0)
+eef_ref_err("pos", 0)
+eef_is_ref_err("pos", 0)
 plot_eef_feature("pos", 0, 0, range = [0, 450], title_prefix = "Base X Axis Position")
 plot_joint_pos(17)

@@ -39,20 +39,20 @@ def base_linvel(mj_data, vel_adr = None):
     """
 
     # Base quaternion in world frame (w, x, y, z)
-    #base_quat_w = np.array(mj_data.qpos[3:7])
+    base_quat_w = np.array(mj_data.qpos[3:7])
 
     # Linear velocity of base in world frame from cvel: [ang(3), lin(3)]
     # Assuming body 0 is the floating base.
-    #linvel_w = np.array(mj_data.qvel[0:3])
+    linvel_w = np.array(mj_data.qvel[0:3])
 
     # Rotate world-frame velocity into base frame: v_b = R_bw * v_w
     # quat_to_mat returns R_wb (world->body), so transpose gives R_bw.
-    #R_wb = cmath.quat_to_mat(base_quat_w[None, :])[0]
-    #R_bw = R_wb.T
+    R_wb = cmath.quat_to_mat(base_quat_w[None, :])[0]
+    R_bw = R_wb.T
 
-    #linvel_b = R_bw @ linvel_w
-    #return linvel_b
-    return mj_data.sensordata[vel_adr : vel_adr + 3]
+    linvel_b = R_bw @ linvel_w
+    return linvel_b
+    #return mj_data.sensordata[vel_adr : vel_adr + 3]
 
 def base_angvel(mj_data, angvel_adr = None):
     """Return base angular velocity expressed in the base frame.
@@ -63,18 +63,18 @@ def base_angvel(mj_data, angvel_adr = None):
     """
 
     # Base quaternion in world frame (w, x, y, z)
-    #base_quat_w = np.array(mj_data.qpos[3:7])
+    base_quat_w = np.array(mj_data.qpos[3:7])
 
     # Angular velocity of base in world frame from cvel: [ang(3), lin(3)]
-    #angvel_w = np.array(mj_data.qvel[3:6])
+    angvel_w = np.array(mj_data.qvel[3:6])
 
     # Rotate world-frame angular velocity into base frame: w_b = R_bw * w_w
-    #R_wb = cmath.quat_to_mat(base_quat_w[None, :])[0]
-    #R_bw = R_wb.T
+    R_wb = cmath.quat_to_mat(base_quat_w[None, :])[0]
+    R_bw = R_wb.T
 
-    #angvel_b = R_bw @ angvel_w
-    #return angvel_b
-    return mj_data.sensordata[angvel_adr : angvel_adr + 3]
+    angvel_b = R_bw @ angvel_w
+    return angvel_b
+    #return mj_data.sensordata[angvel_adr : angvel_adr + 3]
 
 def joint_pos_rel(mj_data, ids):
     """Return joint positions relative to default positions."""

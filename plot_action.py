@@ -15,7 +15,7 @@ isaac_action = isaac_data["sim_action"]  # Shape: (T, 1, 69)
 isaac_action_pos = isaac_action[:, 0, :29]
 
 GAIN_FAC = 0.75
-isaac_action_pos = isaac_action_pos[:, bids["isaac_to_mj"]] * bids["action_scale"] / GAIN_FAC
+isaac_action_pos = isaac_action_pos[:, bids["isaac_to_mj"]] * bids["action_scale"]
 offset = bids["default_joint_pos"][bids["isaac_to_mj"]]
 isaac_action_pos = isaac_action_pos + offset[None, :]
 

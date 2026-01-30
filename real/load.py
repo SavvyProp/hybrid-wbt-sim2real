@@ -137,6 +137,14 @@ class RealDataLoader:
         global_pos_raw = data[st:, 65:68]
         global_ori_raw = data[st:, 68:77]
 
+        self.real_torque = data[st:, 77+5:77+5+29]
+        
+        dof_targets = data[st:, -29*2 - 30 - 12:-29 - 30 - 12]
+        self.u_ff = data[st:, -29 - 30 - 12: -30 - 12]
+        self.f = data[st:, -30 - 12: -12]
+        self.com_accs = data[st:, -12:-6]
+        self.com_desvel = data[st:, -6:]
+
         # Convert real global orientation (flattened 3x3) into wxyz quaternions
         R_real = global_ori_raw.reshape(-1, 3, 3)
         q_real = _mat3_to_quat_wxyz_batch(R_real)
@@ -161,7 +169,7 @@ class RealDataLoader:
             self.global_pos = global_pos_raw
             self.global_ori = q_real
 
-        self.dof_targets = data[st:, -29:]
+        self.dof_targets = dof_targets
         self.joint_names = joint_names
         self.name_to_idx = {name: i for i, name in enumerate(joint_names)}
 

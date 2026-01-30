@@ -228,3 +228,19 @@ ids = {
     "lg_action_scale": lg_action_scale,
     "mj_default_qpos": mj_default_qpos,
 }
+
+pids = {
+    "jnt_limits": jnt_limits,
+    "p_gains": np.array(p),
+    "d_gains": np.array(d),
+    "tau_limits": np.array(tau),
+    "eef_num": eef_num,
+    "ctrl_num": len(joint_names),
+    "mass": mass,
+    "angular_inertia": angular_inertia,
+    "default_joint_pos": np.array(default_joint_pos),
+    "mj_to_isaac": mj_to_isaac,
+    "isaac_to_mj": isaac_to_mj,
+    "lg_action_scale": lg_action_scale,
+    "mj_default_qpos": mj_default_qpos,
+}

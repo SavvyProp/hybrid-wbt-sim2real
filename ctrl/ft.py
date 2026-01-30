@@ -18,7 +18,7 @@ class FTController:
             if inp.name == "obs":
                 self.obs_size = inp.shape[1]
         dummy_obs = np.zeros((1, self.obs_size)).astype(np.float32)
-        self.counter = 0
+        self.counter = 250
         dummy_time = np.array([[self.counter]]).astype(np.float32)
         initial_out = self.session.run(None, 
                                        {"obs": dummy_obs, 
@@ -39,7 +39,7 @@ class FTController:
 
     def get_mj_qpos(self):
         joint_pos = self.prev_joint_pos[0, :][self.ids["isaac_to_mj"]]
-        base_pos = self.prev_body_pos[0, 0, :]
+        base_pos = self.prev_body_pos[0, 0, :] + np.array([0.0, 0.0, 0.05])
         base_quat = self.prev_body_quat[0, 0, :]
         mj_qpos = np.concatenate([base_pos, base_quat, joint_pos], axis = -1)
 

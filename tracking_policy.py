@@ -1,6 +1,7 @@
 import numpy as np
 from ctrl.ft import FTController
 from ctrl.pd import PDController
+from ctrl.lcc import LCCController
 from lowctrl.contact import contact_force_world
 
 import mujoco
@@ -11,10 +12,10 @@ mj_model = mujoco.MjModel.from_xml_path('models/booster_t1_pgnd/t1_29.xml')
 data = mujoco.MjData(mj_model)
 viewer = mujoco.viewer.launch_passive(mj_model, data)
 
-run = "HDM_R"
-model = "pd"
+run = "HDM_D"
+model = "ft"
 if model == "ft":
-    controller = FTController(mj_model, 
+    controller = LCCController(mj_model, 
                             policy="data/{}/{}/policy.onnx".format(model, run),
                             duration = 496)
 else:
@@ -88,12 +89,14 @@ def get_body_info(mj_model: mujoco.MjModel, mj_data: mujoco.MjData, body_names):
 import time
 st = time.time()
 for c in range(controller.duration):
+    st = time.perf_counter()
     controller.eval_action(data)
+    print("Eval time: ", time.perf_counter() - st)
     #print(pd_controller.action)
     print("Time step: ", c)
     for i in range(20):
         update_u_ff = False
-        if i % 1 == 0:
+        if i % 2 == 0:
             update_u_ff = True
         act = controller.apply_torque(data, update_u_ff = update_u_ff)
         mujoco.mj_step(mj_model, data)
