@@ -123,27 +123,87 @@ def _mat3_to_quat_wxyz_batch(R: np.ndarray) -> np.ndarray:
 class RealDataLoader:
     def __init__(self, path, isaac_data):
         data = np.genfromtxt(path, delimiter=',')
+        print(data.shape)
+        if data.ndim == 1:
+            data = data[None, :]
+
         # Get initial timestamp
         st = data.shape[0]
         for c in range(data.shape[0]):
             if data[c, 0] != 0:
                 st = c
                 break
-        self.timestamp = data[st:, 0] - data[st, 0]
-        self.joint_pos = data[st:, 1:30]
-        self.joint_vel = data[st:, 30:59]
-        self.root_linvel_b = data[st:, 59:62]
-        self.root_angvel_b = data[st:, 62:65]
-        global_pos_raw = data[st:, 65:68]
-        global_ori_raw = data[st:, 68:77]
 
-        self.real_torque = data[st:, 77+5:77+5+29]
-        
-        dof_targets = data[st:, -29*2 - 30 - 12:-29 - 30 - 12]
-        self.u_ff = data[st:, -29 - 30 - 12: -30 - 12]
-        self.f = data[st:, -30 - 12: -12]
-        self.com_accs = data[st:, -12:-6]
-        self.com_desvel = data[st:, -6:]
+        data = data[st:, :]
+
+        # Fixed-width head
+        n_dof = 29
+        head_w = n_dof * 2 + 3 + 3 + 1  # q, qd, linvel_b(3), angvel_b(3), timestamp(1)
+
+        self.joint_pos = data[:, :n_dof]
+        self.joint_vel = data[:, n_dof:n_dof * 2]
+        self.root_linvel_b = data[:, n_dof * 2:n_dof * 2 + 3]
+        self.root_angvel_b = data[:, n_dof * 2 + 3:n_dof * 2 + 6]
+        self.timestamp = data[:, n_dof * 2 + 6] - data[0, n_dof * 2 + 6]
+
+        # Fixed-width tail (from the logging code in the prompt)
+        # [global_pos(3), global_ori(9), w(5), fbt(29), dof_targets(29), u_ff(29),
+        #  f(30), com_accs(6), com_vel(3), com_angvel(3), raw_linvel(3), counter(1), grav_vec(3)]
+        tail_spec = [
+            ("global_pos", 3),
+            ("global_ori_raw", 9),
+            ("w", 5),
+            ("real_torque", 29),
+            ("dof_targets", 29),
+            ("u_ff", 29),
+            ("f", 30),
+            ("com_accs", 6),
+            ("com_desvel", 3),
+            ("com_angvel", 3),
+            ("raw_linvel", 3),
+            ("counter", 1),
+            ("grav_vec", 3),
+            ("low freq", 1)
+        ]
+        tail_w = int(sum(w for _, w in tail_spec))
+
+        if data.shape[1] < head_w + tail_w:
+            raise ValueError(
+                f"CSV has {data.shape[1]} columns, but expected at least {head_w + tail_w} "
+                f"(head={head_w}, tail={tail_w})."
+            )
+
+        # obs occupies the variable-width middle
+        obs_start = head_w
+        obs_end = data.shape[1] - tail_w
+        self.observation = data[:, obs_start:obs_end]
+
+        # Parse tail sections from the end to be robust to obs length
+        idx = obs_end
+        parsed = {}
+        for name, width in tail_spec:
+            parsed[name] = data[:, idx:idx + width]
+            idx += width
+
+        global_pos_raw = parsed["global_pos"]
+        global_ori_raw = parsed["global_ori_raw"]
+        self.w = parsed["w"]
+        self.real_torque = parsed["real_torque"]
+        dof_targets = parsed["dof_targets"]
+        self.u_ff = parsed["u_ff"]
+        self.f = parsed["f"]
+        self.com_accs = parsed["com_accs"]
+        self.com_desvel = parsed["com_desvel"]
+        self.com_angvel = parsed["com_angvel"]
+        self.raw_linvel = parsed["raw_linvel"]
+        self.counter = parsed["counter"].reshape(-1)
+        self.grav_vec = parsed["grav_vec"]
+        self.low_freq = parsed["low freq"].reshape(-1)
+        self.high_freq = (self.timestamp[1:] - self.timestamp[:-1]).reshape(-1)
+        self.high_freq = np.concatenate(([self.high_freq[0]], self.high_freq))
+
+        # Contact state is not present in the provided logging format; keep for compatibility.
+        self.contact_state = self.w
 
         # Convert real global orientation (flattened 3x3) into wxyz quaternions
         R_real = global_ori_raw.reshape(-1, 3, 3)
@@ -173,6 +233,21 @@ class RealDataLoader:
         self.joint_names = joint_names
         self.name_to_idx = {name: i for i, name in enumerate(joint_names)}
 
+    def print_first_data(self):
+        print("First data sample:")
+        print("  joint_pos:", self.joint_pos[0])
+        print("  joint_vel:", self.joint_vel[0])
+        print("  root_linvel_b:", self.root_linvel_b[0])
+        print("  root_angvel_b:", self.root_angvel_b[0])
+        print("  global_pos:", self.global_pos[0])
+        print("  global_ori (wxyz):", self.global_ori[0])
+        print("  dof_targets:", self.dof_targets[0])
+        print("  real_torque:", self.real_torque[1])
+        print("  u_ff:", self.u_ff[0])
+        print("  f:", self.f[0])
+        print("  com_accs:", self.com_accs[0])
+        print("  com_desvel:", self.com_desvel[0])
+
 class IsaacDataLoader:
     def __init__(self, path):
         data = np.load(path)
@@ -190,3 +265,5 @@ class IsaacDataLoader:
         self.root_linvel_b = base_linvel
         self.root_angvel_b = base_angvel
         self.dof_targets = data["sim_des_joint_pos"][:, 0, :29]
+        self.u_ff = data["sim_ff_torque"][:, 0, :29][:, bids["isaac_to_mj"]]
+        self.observation = data["sim_obs"][:, 0, :]

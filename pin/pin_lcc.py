@@ -3,6 +3,7 @@ import jax.numpy as jnp
 import jax
 import numpy as np
 from pin.local_lcc import step as lcc_step
+import time
 # This class (file) defines a class used to extract key model properties using Pinocchio
 
 class PinLCC:
@@ -32,15 +33,12 @@ class PinLCC:
         self.vpin = np.zeros([self.model.nv])
         #self.lcc_step = jax.jit(lcc_step)
 
-        self.lcc_step = jax.jit(
-            lambda base_linvel, base_angvel, grav_vac,
-                   qpos, qvel, com_pos, eefpos, jacs, h, act: (
-                lcc_step(base_linvel, base_angvel, grav_vac,
-                         qpos, qvel, com_pos, eefpos, jacs, h, act,
-                         self._ids)
-            )
-        )
-
+        def lcc_step_(base_linvel, base_angvel, grav_vac,
+                     qpos, qvel, com_pos, eefpos, jacs, h, act):
+            return lcc_step(base_linvel, base_angvel, grav_vac,
+                            qpos, qvel, com_pos, eefpos, jacs, h, act,
+                            self._ids)
+        self.lcc_step = jax.jit(lcc_step_)
         self.inertia = None
 
     def updateQpin(self, joint_pos, joint_vel, 

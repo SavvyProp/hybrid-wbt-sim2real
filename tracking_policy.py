@@ -12,15 +12,15 @@ mj_model = mujoco.MjModel.from_xml_path('models/booster_t1_pgnd/t1_29.xml')
 data = mujoco.MjData(mj_model)
 viewer = mujoco.viewer.launch_passive(mj_model, data)
 
-run = "HDM_D"
-model = "ft"
+run = "lafan_jumps"
+model = "pd"
 if model == "ft":
     controller = LCCController(mj_model, 
                             policy="data/{}/{}/policy.onnx".format(model, run),
-                            duration = 496)
+                            )
 else:
     controller = PDController(policy = "data/{}/{}/policy.onnx".format(model, run),
-                              duration = 496)
+                              )
 
 data.qpos = controller.initial_pos
 data.qvel = controller.initial_vel
@@ -43,6 +43,7 @@ joint_torque = np.zeros((controller.duration, 29))
 joint_torque_ff = np.zeros((controller.duration, 29))
 eef_force = np.zeros((controller.duration, 6 * 5))
 body_force = np.zeros((controller.duration, 2, 3))
+body_ori = np.zeros((controller.duration, 4))
 body_names = ["Trunk", 
               "left_foot_link", 
               "right_foot_link",
@@ -112,6 +113,7 @@ for c in range(controller.duration):
     right_foot_force = contact_force_world(mj_model, data, controller.ids["eef"]["right_foot"]["body_id"])
     body_force[c, 0, :] = left_foot_force
     body_force[c, 1, :] = right_foot_force
+    body_ori[c, :] = data.qpos[3:7]
     if model == "ft":
         joint_torque_ff[c, :] = controller.u_ff[controller.ids["mj_to_isaac"]]
         eef_force[c, :] = controller.f
@@ -128,6 +130,7 @@ np.savez("data/{}/{}/mj_track.npz".format(model, run),
              "joint_torque_ff": joint_torque_ff,
              "action_pos": action_pos,
              "body_force": body_force,
+             "body_ori": body_ori,
              "eef_force": eef_force
          }
 )

@@ -2,8 +2,10 @@ import numpy as np
 from models.booster_t1_pgnd.booster_ids import ids as bids
 import onnxruntime as ort
 import ctrl.obs as cobs
+import onnx
 from pin.pin_lcc import PinLCC
 import jax
+import time
 
 def quat_to_rotmat_wxyz(q):
     """q = [w, x, y, z]. Returns R such that v_world = R @ v_body."""
@@ -27,12 +29,18 @@ def gravity_base_from_mj(mj_model, mj_data):
     return g_base
 
 class LCCController:
-    def __init__(self, mj_model, policy = "policy/policy_ft_walk.onnx", ids = bids, duration = 394):
+    def __init__(self, mj_model, policy = "policy/policy_ft_walk.onnx", ids = bids):
+        #load_time = time.perf_counter()
         self.session = ort.InferenceSession(policy)
         self.pin = PinLCC(
         urdf_path="models/booster_t1_pgnd/T1_29dof.urdf",
         mesh_dir="models/booster_t1_pgnd/"
         )
+        onm = onnx.load(policy)
+        self.counter = 100
+        metadata_dict = {p.key: p.value for p in onm.metadata_props}
+        duration = int(metadata_dict["seq_len"]) - 1
+        duration = min(duration, 500) - self.counter
         self.duration = duration
         self.ids = ids
         self.last_action = np.zeros((2 * ids["ctrl_num"] + 7
@@ -43,7 +51,7 @@ class LCCController:
             if inp.name == "obs":
                 self.obs_size = inp.shape[1]
         dummy_obs = np.zeros((1, self.obs_size)).astype(np.float32)
-        self.counter = 0
+        
         dummy_time = np.array([[self.counter]]).astype(np.float32)
         initial_out = self.session.run(None, 
                                        {"obs": dummy_obs, 
@@ -62,10 +70,11 @@ class LCCController:
 
         self.initial_pos, self.initial_vel = self.get_mj_qpos()
         self.u_ff = jax.numpy.zeros((self.mj_model.nu,))
+        
 
     def get_mj_qpos(self):
         joint_pos = self.prev_joint_pos[0, :][self.ids["isaac_to_mj"]]
-        base_pos = self.prev_body_pos[0, 0, :]# + np.array([0.0, 0.0, 0.10])
+        base_pos = self.prev_body_pos[0, 0, :] + np.array([0.0, 0.0, 0.0])
         base_quat = self.prev_body_quat[0, 0, :]
         mj_qpos = np.concatenate([base_pos, base_quat, joint_pos], axis = -1)
 
@@ -107,7 +116,7 @@ class LCCController:
                                   {"obs": obs, 
                                    "time_step": time})
         self.counter += 1
-        self.counter = self.counter % self.duration
+        #self.counter = self.counter % self.duration
         self.prev_joint_pos = output[1]
         self.prev_joint_vel = output[2]
         self.prev_body_pos = output[3]

@@ -37,22 +37,15 @@ def base_linvel(mj_data, vel_adr = None):
     of each body in the *world* frame, and rotates the linear velocity of the
     base into the base frame using the current base orientation.
     """
-
-    # Base quaternion in world frame (w, x, y, z)
-    base_quat_w = np.array(mj_data.qpos[3:7])
-
-    # Linear velocity of base in world frame from cvel: [ang(3), lin(3)]
-    # Assuming body 0 is the floating base.
-    linvel_w = np.array(mj_data.qvel[0:3])
-
-    # Rotate world-frame velocity into base frame: v_b = R_bw * v_w
-    # quat_to_mat returns R_wb (world->body), so transpose gives R_bw.
-    R_wb = cmath.quat_to_mat(base_quat_w[None, :])[0]
-    R_bw = R_wb.T
-
-    linvel_b = R_bw @ linvel_w
-    return linvel_b
-    #return mj_data.sensordata[vel_adr : vel_adr + 3]
+    sensor_vel = mj_data.sensordata[vel_adr : vel_adr + 3]
+    q = np.asarray(mj_data.qpos[3:7])              # (w,x,y,z)
+    
+    R = cmath.quat_to_mat(q[None, :])[0]                # body->world
+    v_world = np.asarray(mj_data.qvel[0:3])
+    mj_vel = R.T @ v_world
+    print("mj_vel:", mj_vel)
+    print("sensor_vel:", sensor_vel)
+    return mj_vel
 
 def base_angvel(mj_data, angvel_adr = None):
     """Return base angular velocity expressed in the base frame.
@@ -61,20 +54,13 @@ def base_angvel(mj_data, angvel_adr = None):
     of each body in the world frame, and rotates the angular velocity of the
     base into the base frame using the current base orientation.
     """
-
-    # Base quaternion in world frame (w, x, y, z)
-    base_quat_w = np.array(mj_data.qpos[3:7])
-
-    # Angular velocity of base in world frame from cvel: [ang(3), lin(3)]
-    angvel_w = np.array(mj_data.qvel[3:6])
-
-    # Rotate world-frame angular velocity into base frame: w_b = R_bw * w_w
-    R_wb = cmath.quat_to_mat(base_quat_w[None, :])[0]
-    R_bw = R_wb.T
-
-    angvel_b = R_bw @ angvel_w
-    return angvel_b
-    #return mj_data.sensordata[angvel_adr : angvel_adr + 3]
+    sensor_angvel = mj_data.sensordata[angvel_adr : angvel_adr + 3]
+    q = np.asarray(mj_data.qpos[3:7])              # (w,x,y,z)
+    
+    R = cmath.quat_to_mat(q[None, :])[0]                # body->world
+    av_world = np.asarray(mj_data.cvel[1, :3])
+    mj_angvel = R.T @ av_world
+    return mj_angvel
 
 def joint_pos_rel(mj_data, ids):
     """Return joint positions relative to default positions."""

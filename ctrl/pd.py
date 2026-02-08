@@ -2,10 +2,16 @@ import numpy as np
 from models.booster_t1_pgnd.booster_ids import ids as bids
 import onnxruntime as ort
 import ctrl.obs as cobs
+import onnx
 
 class PDController:
-    def __init__(self, policy = "policy/policy.onnx", ids = bids, duration = 394):
+    def __init__(self, policy = "policy/policy.onnx", ids = bids):
         self.session = ort.InferenceSession(policy)
+        onm = onnx.load(policy)
+        self.counter =100
+        metadata_dict = {p.key: p.value for p in onm.metadata_props}
+        duration = int(metadata_dict["seq_len"]) - 1
+        duration = min(duration, 500) - self.counter
         self.duration = duration
         self.ids = ids
         self.last_action = np.zeros((ids["ctrl_num"],))
@@ -14,7 +20,7 @@ class PDController:
             if inp.name == "obs":
                 self.obs_size = inp.shape[1]
         dummy_obs = np.zeros((1, self.obs_size)).astype(np.float32)
-        self.counter = 0
+        
         dummy_time = np.array([[self.counter]]).astype(np.float32)
         initial_out = self.session.run(None, 
                                        {"obs": dummy_obs, 
@@ -87,7 +93,7 @@ class PDController:
                                   {"obs": obs, 
                                    "time_step": time})
         self.counter += 1
-        self.counter = self.counter % self.duration
+        #self.counter = self.counter % self.duration
         self.prev_joint_pos = output[1]
         self.prev_joint_vel = output[2]
         self.prev_body_pos = output[3]

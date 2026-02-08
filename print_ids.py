@@ -9,4 +9,4 @@ print(bids.ids["jnt_limits"])
 print(bids.ids["p_gains"])
 print(bids.ids["d_gains"])
 import numpy as np
-np.savez("booster_ids.npz", **bids.pids)
+np.savez("pin/booster_ids.npz", **bids.pids)

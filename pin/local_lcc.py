@@ -278,8 +278,14 @@ def highlvlPD(com_vel, com_angvel,
               des_com_vel, des_angvel):
     c_lin_p_gain = 15.0
     com_acc = c_lin_p_gain * (des_com_vel - com_vel)
+    #com_acc_mag = jnp.linalg.norm(com_acc)
+    #ax_acc = 5.0
+    #com_acc_mag_ = jnp.minimum(com_acc_mag, max_acc)
+    #com_acc = com_acc * com_acc_mag_ / (com_acc_mag + 1e-8)
+    #com_acc = jnp.clip(com_acc, -3.0, 3.0)
     c_ang_p_gain = 10.0
     com_angacc = c_ang_p_gain * (des_angvel - com_angvel)
+    #print("com_acc:", com_acc)
     com_accs = jnp.concatenate([com_acc, com_angacc], axis = 0)
     return com_accs
 

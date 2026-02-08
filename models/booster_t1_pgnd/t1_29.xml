@@ -68,13 +68,13 @@
       <!-- Head (same structure as URDF) -->
       <body name="H1" pos="0.0625 0 0.243">
         <inertial pos="-0.000508 -0.001403 0.057432" mass="0.44391" diaginertia="0.000241 0.000224 0.00015"/>
-        <joint name="AAHead_yaw" pos="0 0 0" axis="0 0 1" range="-1.0472 1.0472" armature="0.005"/>
+        <joint frictionloss="0.3" name="AAHead_yaw" pos="0 0 0" axis="0 0 1" range="-1.0472 1.0472" armature="0.005"/>
         <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="H1"/>
         <geom size="0.025 0.035" pos="0 0 0.06" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
         <body name="H2" pos="0 0 0.06185">
           <inertial pos="0.007802 0.001262 0.098631" mass="0.631019" diaginertia="0.002025 0.00192 0.001739"/>
-          <joint name="Head_pitch" pos="0 0 0" axis="0 1 0" range="-0.3491 0.8552" armature="0.005"/>
+          <joint frictionloss="0.3" name="Head_pitch" pos="0 0 0" axis="0 1 0" range="-0.3491 0.8552" armature="0.005"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="H2"/>
           <geom size="0.08" pos="0.01 0 0.11" rgba="0.4 0.4 0.4 0.5"/>
         </body>
@@ -83,40 +83,40 @@
       <!-- Left arm (29-DOF URDF chain: AL1->AL2->AL3->AL4->AL5->AL6->left_hand_link) -->
       <body name="AL1" pos="0.0575 0.1063 0.219" quat="1 0 0.000440565 0">
         <inertial pos="-0.000677 0.044974 0" mass="0.53" diaginertia="0.001367 0.001293 0.000293"/>
-        <joint name="Left_Shoulder_Pitch" pos="0 0 0" axis="0 1 0" range="-3.29 1.18" armature="0.005"/>
+        <joint frictionloss="0.3" name="Left_Shoulder_Pitch" pos="0 0 0" axis="0 1 0" range="-3.29 1.18" armature="0.005"/>
         <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.76 0.76 0.76 1" mesh="AL1"/>
         <geom size="0.03 0.035" pos="0 0.047 0" quat="0.707105 0 0.707108 0" type="cylinder" rgba="0.76 0.76 0.76 0"/>
 
         <body name="AL2" pos="0 0.047 0">
           <inertial pos="0.003862 0.037976 0" mass="0.16" diaginertia="0.000401 0.000345 0.000177"/>
-          <joint name="Left_Shoulder_Roll" pos="0 0 0" axis="1 0 0" range="-1.577 1.7055" armature="0.005"/>
+          <joint frictionloss="0.3" name="Left_Shoulder_Roll" pos="0 0 0" axis="1 0 0" range="-1.577 1.7055" armature="0.005"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="AL2"/>
 
           <body name="AL3" pos="0.00025 0.0605 0">
             <inertial pos="0 0.085353 -9.9e-05" mass="1.02" diaginertia="0.012869 0.012798 0.000621"/>
-            <joint name="Left_Elbow_Pitch" pos="0 0 0" axis="0 1 0" range="-2.234 2.234" armature="0.005"/>
+            <joint frictionloss="0.3" name="Left_Elbow_Pitch" pos="0 0 0" axis="0 1 0" range="-2.234 2.234" armature="0.005"/>
             <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="AL3"/>
             <geom size="0.03 0.095" pos="0 0.07 0" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
             <body name="AL4" pos="0 0.1471 0">
               <inertial pos="-0.00046851 0.062372 0.0015178" mass="0.557" diaginertia="0.001673 0.001608 0.000214"/>
-              <joint name="Left_Elbow_Yaw" pos="0 0 0" axis="0 0 1" range="-2.1402 1.6844" armature="0.005"/>
+              <joint frictionloss="0.3" name="Left_Elbow_Yaw" pos="0 0 0" axis="0 0 1" range="-2.1402 1.6844" armature="0.005"/>
               <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="AL4"/>
               <geom size="0.04 0.07" pos="0 0.08 0" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
               <body name="AL5" pos="0 0.105 0.00025">
                 <inertial pos="-3.8402E-05 0.036076 0.0056711" mass="0.43402" diaginertia="0.000823 0.000785 0.000216"/>
-                <joint name="Left_Wrist_Pitch" pos="0 0 0" axis="0 1 0" range="-2.5821 2.5821" armature="0.005"/>
+                <joint frictionloss="0.3" name="Left_Wrist_Pitch" pos="0 0 0" axis="0 1 0" range="-2.5821 2.5821" armature="0.005"/>
                 <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="AL5"/>
 
                 <body name="AL6" pos="0 0.042 0">
                   <inertial pos="-0.00072939 0.056578 -0.0056257" mass="0.47922" diaginertia="0.001171 0.001138 0.000166"/>
-                  <joint name="Left_Wrist_Yaw" pos="0 0 0" axis="0 0 1" range="-1.8185 1.4261" armature="0.005"/>
+                  <joint frictionloss="0.3" name="Left_Wrist_Yaw" pos="0 0 0" axis="0 0 1" range="-1.8185 1.4261" armature="0.005"/>
                   <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="AL6"/>
 
                   <body name="left_hand_link" pos="0.00475 0.07 0.0015">
                     <inertial pos="-0.0067917 0.06373 0.011867" mass="0.30603" diaginertia="0.002302 0.002439 0.000307"/>
-                    <joint name="Left_Hand_Roll" pos="0 0 0" axis="1 0 0" range="-0.758 1.4285" armature="0.005"/>
+                    <joint frictionloss="0.3" name="Left_Hand_Roll" pos="0 0 0" axis="1 0 0" range="-0.758 1.4285" armature="0.005"/>
                     <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="left_hand_link"/>
                     <geom size="0.06 0.075" pos="0 0.1 0" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
                     <site name="left_hand" size="0.01" pos="0 0 0" />
@@ -131,40 +131,40 @@
       <!-- Right arm (29-DOF URDF chain: AR1->AR2->AR3->AR4->AR5->AR6->right_hand_link) -->
       <body name="AR1" pos="0.0575 -0.1063 0.219" quat="1 0 0.000440565 0">
         <inertial pos="-0.000677 -0.044974 0" mass="0.53" diaginertia="0.001367 0.001293 0.000293"/>
-        <joint name="Right_Shoulder_Pitch" pos="0 0 0" axis="0 1 0" range="-3.29 1.1868" armature="0.005"/>
+        <joint frictionloss="0.3" name="Right_Shoulder_Pitch" pos="0 0 0" axis="0 1 0" range="-3.29 1.1868" armature="0.005"/>
         <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.76 0.76 0.76 1" mesh="AR1"/>
         <geom size="0.03 0.035" pos="0 -0.047 0" quat="0.707105 0 0.707108 0" type="cylinder" rgba="0.76 0.76 0.76 0"/>
 
         <body name="AR2" pos="0 -0.047 0">
           <inertial pos="0.003862 -0.037976 0" mass="0.16" diaginertia="0.000401 0.000345 0.000177"/>
-          <joint name="Right_Shoulder_Roll" pos="0 0 0" axis="1 0 0" range="-1.7055 1.577" armature="0.005"/>
+          <joint frictionloss="0.3" name="Right_Shoulder_Roll" pos="0 0 0" axis="1 0 0" range="-1.7055 1.577" armature="0.005"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="AR2"/>
 
           <body name="AR3" pos="0.00025 -0.0605 0">
             <inertial pos="0 -0.085353 -9.9e-05" mass="1.02" diaginertia="0.012869 0.012798 0.000621"/>
-            <joint name="Right_Elbow_Pitch" pos="0 0 0" axis="0 1 0" range="-2.234 2.234" armature="0.005"/>
+            <joint frictionloss="0.3" name="Right_Elbow_Pitch" pos="0 0 0" axis="0 1 0" range="-2.234 2.234" armature="0.005"/>
             <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="AR3"/>
             <geom size="0.03 0.095" pos="0 -0.07 0" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
             <body name="AR4" pos="0 -0.1471 0">
               <inertial pos="-0.0004573 -0.067734 0.0017465" mass="0.557" diaginertia="0.002292 0.002223 0.000234"/>
-              <joint name="Right_Elbow_Yaw" pos="0 0 0" axis="0 0 1" range="-1.6844 2.1402" armature="0.005"/>
+              <joint frictionloss="0.3" name="Right_Elbow_Yaw" pos="0 0 0" axis="0 0 1" range="-1.6844 2.1402" armature="0.005"/>
               <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="AR4"/>
               <geom size="0.04 0.07" pos="0 -0.08 0" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
               <body name="AR5" pos="0 -0.105 0.00025">
                 <inertial pos="3.7355E-05 -0.035638 0.0053147" mass="0.43402" diaginertia="0.000836 0.000797 0.00022"/>
-                <joint name="Right_Wrist_Pitch" pos="0 0 0" axis="0 1 0" range="-2.5821 2.5821" armature="0.005"/>
+                <joint frictionloss="0.3" name="Right_Wrist_Pitch" pos="0 0 0" axis="0 1 0" range="-2.5821 2.5821" armature="0.005"/>
                 <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="AR5"/>
 
                 <body name="AR6" pos="0 -0.042 0">
                   <inertial pos="-0.0011437 -0.056205 -0.0056621" mass="0.47922" diaginertia="0.001238 0.00121 0.000182"/>
-                  <joint name="Right_Wrist_Yaw" pos="0 0 0" axis="0 0 1" range="-1.4261 1.8185" armature="0.005"/>
+                  <joint frictionloss="0.3" name="Right_Wrist_Yaw" pos="0 0 0" axis="0 0 1" range="-1.4261 1.8185" armature="0.005"/>
                   <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="AR6"/>
 
                   <body name="right_hand_link" pos="0.00475 -0.07 0.0015">
                     <inertial pos="-0.0047758 -0.064411 0.011992" mass="0.30603" diaginertia="0.002287 0.002418 0.000292"/>
-                    <joint name="Right_Hand_Roll" pos="0 0 0" axis="1 0 0" range="-1.4285 0.758" armature="0.005"/>
+                    <joint frictionloss="0.3" name="Right_Hand_Roll" pos="0 0 0" axis="1 0 0" range="-1.4285 0.758" armature="0.005"/>
                     <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.75294 0.75294 0.75294 1" mesh="right_hand_link"/>
                     <geom size="0.06 0.075" pos="0 -0.1 0" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
                     <site name="right_hand" size="0.01" pos="0 0 0" />
@@ -179,43 +179,43 @@
       <!-- Waist + legs: keep exactly same structure as t1.xml (matches URDF) -->
       <body name="Waist" pos="0.0625 0 -0.1155">
         <inertial pos="0.002284 3e-06 0.007301" mass="2.581" diaginertia="0.00536742 0.005299 0.00474258"/>
-        <joint name="Waist" pos="0 0 0" axis="0 0 1" range="-1.57 1.57" armature="0.01"/>
+        <joint frictionloss="0.3" name="Waist" pos="0 0 0" axis="0 0 1" range="-1.57 1.57" armature="0.01"/>
         <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Waist"/>
         <geom size="0.06 0.05" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
         <!-- Left leg -->
         <body name="Hip_Pitch_Left" pos="0 0.106 0">
           <inertial pos="0.000534 -0.007296 -0.018083" mass="1.021" diaginertia="0.00180547 0.00145926 0.00125327"/>
-          <joint name="Left_Hip_Pitch" pos="0 0 0" axis="0 1 0" range="-3.002 2.2166" armature="0.025"/>
+          <joint frictionloss="0.3" name="Left_Hip_Pitch" pos="0 0 0" axis="0 1 0" range="-3.002 2.2166" armature="0.025"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.76 0.76 0.76 1" mesh="Hip_Pitch_Left"/>
           <geom size="0.045 0.0425" pos="-0.002 0 -0.02" quat="0.707105 0 0.707108 0" type="cylinder" rgba="0.76 0.76 0.76 0"/>
 
           <body name="Hip_Roll_Left" pos="0 0 -0.02">
             <inertial pos="0.001101 2.4e-05 -0.05375" mass="0.385" diaginertia="0.001743 0.00151729 0.000514712"/>
-            <joint name="Left_Hip_Roll" pos="0 0 0" axis="1 0 0" range="-0.2 1.57" armature="0.01"/>
+            <joint frictionloss="0.3" name="Left_Hip_Roll" pos="0 0 0" axis="1 0 0" range="-0.2 1.57" armature="0.01"/>
             <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Hip_Roll_Left"/>
             <geom size="0.045 0.04" pos="0 0 -0.11" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
             <body name="Hip_Yaw_Left" pos="0 0 -0.081854">
               <inertial pos="-0.007233 0.000206 -0.089184" mass="2.166" diaginertia="0.0257334 0.0253024 0.00259215"/>
-              <joint name="Left_Hip_Yaw" pos="0 0 0" axis="0 0 1" range="-1 1" armature="0.01"/>
+              <joint frictionloss="0.3" name="Left_Hip_Yaw" pos="0 0 0" axis="0 0 1" range="-1 1" armature="0.01"/>
               <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Hip_Yaw_Left"/>
               <geom size="0.055 0.045" pos="-0.015 0 -0.135" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
               <body name="Shank_Left" pos="-0.014 0 -0.134">
                 <inertial pos="-0.006012 0.000259 -0.124318" mass="1.82" diaginertia="0.0346951 0.0345375 0.00185844"/>
-                <joint name="Left_Knee_Pitch" pos="0 0 0" axis="0 1 0" range="0 2.1817" armature="0.025"/>
+                <joint frictionloss="0.3" name="Left_Knee_Pitch" pos="0 0 0" axis="0 1 0" range="0 2.1817" armature="0.025"/>
                 <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Shank_Left"/>
                 <geom size="0.05 0.04 0.07" pos="0 0 -0.15" type="box" rgba="0.4 0.4 0.4 0"/>
 
                 <body name="Ankle_Cross_Left" pos="0 0 -0.28">
                   <inertial pos="-0.003722 0 -0.007981" mass="0.073" diaginertia="2.9e-05 2.56589e-05 1.13411e-05"/>
-                  <joint name="Left_Ankle_Pitch" pos="0 0 0" axis="0 1 0" range="-0.87 0.35" armature="0.005"/>
+                  <joint frictionloss="0.3" name="Left_Ankle_Pitch" pos="0 0 0" axis="0 1 0" range="-0.87 0.35" armature="0.005"/>
                   <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Ankle_Cross_Left"/>
 
                   <body name="left_foot_link" pos="0 0.00025 -0.012">
                     <inertial pos="-0.000249 0 -0.00914" mass="0.685" diaginertia="0.00269361 0.002385 0.00171539"/>
-                    <joint name="Left_Ankle_Roll" pos="0 0 0" axis="1 0 0" range="-0.44 0.44" armature="0.005"/>
+                    <joint frictionloss="0.3" name="Left_Ankle_Roll" pos="0 0 0" axis="1 0 0" range="-0.44 0.44" armature="0.005"/>
                     <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="left_foot_link"/>
                     <geom size="0.112434 0.05 0.02183" pos="0.0101079 0 -0.0214208" type="box" rgba="0.4 0.4 0.4 0"/>
                     <site name="left_foot" size="0.01" pos="0 0 0" />
@@ -229,36 +229,36 @@
         <!-- Right leg -->
         <body name="Hip_Pitch_Right" pos="0 -0.106 0">
           <inertial pos="0.000534 0.007514 -0.018082" mass="1.021" diaginertia="0.00180552 0.0014632 0.00124928"/>
-          <joint name="Right_Hip_Pitch" pos="0 0 0" axis="0 1 0" range="-3.002 2.2166" armature="0.025"/>
+          <joint frictionloss="0.3" name="Right_Hip_Pitch" pos="0 0 0" axis="0 1 0" range="-3.002 2.2166" armature="0.025"/>
           <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.76 0.76 0.76 1" mesh="Hip_Pitch_Right"/>
           <geom size="0.045 0.0425" pos="-0.002 0 -0.02" quat="0.707105 0 0.707108 0" type="cylinder" rgba="0.76 0.76 0.76 0"/>
 
           <body name="Hip_Roll_Right" pos="0 0 -0.02">
             <inertial pos="0.001099 2.4e-05 -0.053748" mass="0.385" diaginertia="0.001743 0.00151729 0.000514712"/>
-            <joint name="Right_Hip_Roll" pos="0 0 0" axis="1 0 0" range="-1.57 0.2" armature="0.01"/>
+            <joint frictionloss="0.3" name="Right_Hip_Roll" pos="0 0 0" axis="1 0 0" range="-1.57 0.2" armature="0.01"/>
             <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Hip_Roll_Right"/>
             <geom size="0.045 0.04" pos="0 0 -0.11" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
             <body name="Hip_Yaw_Right" pos="0 0 -0.081854">
               <inertial pos="-0.007191 -0.000149 -0.08922" mass="2.17" diaginertia="0.0257623 0.0253298 0.00259389"/>
-              <joint name="Right_Hip_Yaw" pos="0 0 0" axis="0 0 1" range="-1 1" armature="0.01"/>
+              <joint frictionloss="0.3" name="Right_Hip_Yaw" pos="0 0 0" axis="0 0 1" range="-1 1" armature="0.01"/>
               <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Hip_Yaw_Right"/>
               <geom size="0.055 0.045" pos="-0.015 0 -0.135" quat="0.707105 0.707108 0 0" type="cylinder" rgba="0.4 0.4 0.4 0"/>
 
               <body name="Shank_Right" pos="-0.014 0 -0.134">
                 <inertial pos="-0.005741 -0.000541 -0.122602" mass="1.82" diaginertia="0.0351717 0.0349574 0.00196589"/>
-                <joint name="Right_Knee_Pitch" pos="0 0 0" axis="0 1 0" range="0 2.1817" armature="0.025"/>
+                <joint frictionloss="0.3" name="Right_Knee_Pitch" pos="0 0 0" axis="0 1 0" range="0 2.1817" armature="0.025"/>
                 <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Shank_Right"/>
                 <geom size="0.05 0.04 0.07" pos="0 0 -0.15" type="box" rgba="0.4 0.4 0.4 0"/>
 
                 <body name="Ankle_Cross_Right" pos="0 0 -0.28">
                   <inertial pos="-0.003722 0 -0.007981" mass="0.073" diaginertia="2.9e-05 2.56589e-05 1.13411e-05"/>
-                  <joint name="Right_Ankle_Pitch" pos="0 0 0" axis="0 1 0" range="-0.87 0.35" armature="0.005"/>
+                  <joint frictionloss="0.3" name="Right_Ankle_Pitch" pos="0 0 0" axis="0 1 0" range="-0.87 0.35" armature="0.005"/>
                   <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="Ankle_Cross_Right"/>
 
                   <body name="right_foot_link" pos="0 -0.00025 -0.012">
                     <inertial pos="-0.000248 0 -0.00914" mass="0.685" diaginertia="0.00269361 0.002385 0.00171539"/>
-                    <joint name="Right_Ankle_Roll" pos="0 0 0" axis="1 0 0" range="-0.44 0.44" armature="0.005"/>
+                    <joint frictionloss="0.3" name="Right_Ankle_Roll" pos="0 0 0" axis="1 0 0" range="-0.44 0.44" armature="0.005"/>
                     <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.4 0.4 0.4 1" mesh="right_foot_link"/>
                     <geom size="0.112434 0.05 0.02183" pos="0.0101079 0 -0.0214208" type="box" rgba="0.4 0.4 0.4 0"/>
                     <site name="right_foot" size="0.01" pos="0 0 0" />
@@ -297,7 +297,7 @@
     <motor name="Right_Hand_Roll" joint="Right_Hand_Roll" forcerange="-7.0 7.0"/>
 
     <!-- waist + legs (same as t1.xml) -->
-    <motor name="Waist" joint="Waist" forcerange="-25.0 25.0"/>
+    <motor name="Waist" joint="Waist" forcerange="-30.0 30.0"/>
     <motor name="Left_Hip_Pitch" joint="Left_Hip_Pitch" forcerange="-45.0 45.0"/>
     <motor name="Left_Hip_Roll" joint="Left_Hip_Roll" forcerange="-25.0 25.0"/>
     <motor name="Left_Hip_Yaw" joint="Left_Hip_Yaw" forcerange="-25.0 25.0"/>
