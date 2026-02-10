@@ -5,10 +5,9 @@ import matplotlib.pyplot as plt
 ref_data = IsaacDataLoader("data/ft/HDM_WT/tracking_play_data.npz")
 real_data = RealDataLoader("data/real_ft/HDM_WT/booster_obs_log.csv", ref_data)
 
-
 to_plot = [
-    "Left_Knee_Pitch",
-
+    "Left_Ankle_Pitch",
+    "Right_Ankle_Pitch"
 ]
 
 
@@ -41,16 +40,16 @@ def plot_joint_pos(
     idxs_r = _get_joint_indices(real, joint_names)
     for name, i in zip(joint_names, idxs_r):
         _overlay_series(ax, t_r, real.joint_pos[:, i], f"real:{name}", linestyle="-")
-        if plot_targets and hasattr(real, "dof_targets") and real.dof_targets is not None:
-            _overlay_series(ax, t_r, real.u_ff[:, i], f"real:target:{name}", linestyle=":", alpha=0.9)
+        #if plot_targets and hasattr(real, "dof_targets") and real.dof_targets is not None:
+        #    _overlay_series(ax, t_r, real.u_ff[:, i], f"real:target:{name}", linestyle=":", alpha=0.9)
 
     if ref is not None:
         t_ref = ref.timestamp
         idxs_ref = _get_joint_indices(ref, joint_names)
         for name, i in zip(joint_names, idxs_ref):
             _overlay_series(ax, t_ref, ref.joint_pos[:, i], f"ref:{name}", linestyle="--", alpha=0.85)
-            if plot_targets and hasattr(ref, "dof_targets") and ref.dof_targets is not None:
-                _overlay_series(ax, t_ref, ref.dof_targets[:, i], f"ref:target:{name}", linestyle="-.", alpha=0.85)
+            #if plot_targets and hasattr(ref, "dof_targets") and ref.dof_targets is not None:
+            #    _overlay_series(ax, t_ref, ref.dof_targets[:, i], f"ref:target:{name}", linestyle="-.", alpha=0.85)
 
     ax.set_title("Joint positions")
     ax.set_xlabel("time [s]")
@@ -421,14 +420,44 @@ def plot_obs():
     axes.legend()
     return axes
 
+def plot_contact_state():
+    fig, axes = plt.subplots(1, 1, sharex=True, figsize=(10, max(2.5, 2.2)), dpi=120)
+    
+    # Use consistent colors per channel across datasets; differentiate datasets by linestyle.
+    channels = [
+        (0, "Body"),
+        (3, "LF"),
+        (4, "RF"),
+    ]
+    colors = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0", "C1", "C2"])
+
+    for k, (idx, name) in enumerate(channels):
+        c = colors[k % len(colors)]
+        axes.plot(
+            real_data.timestamp[:],
+            real_data.contact_state[:, idx],
+            label=f"{name} (Real)",
+            color=c,
+            linestyle="-",
+        )
+        axes.plot(
+            ref_data.timestamp[:],
+            ref_data.contact_state[:, idx],
+            label=f"{name} (Sim)",
+            color=c,
+            linestyle="--",
+        )
+
+    axes.legend()
+
 if __name__ == "__main__":
     #print(np.mean(real_data.timestamp[1:] - real_data.timestamp[:-1]))
     #print(real_data.joint_vel[:10,:4])
     #print(real_data.timestamp[:10])
-    #plot_joint_pos(show = False)
-    #plot_joint_vel()
+    plot_joint_pos(show = False)
+    plot_joint_vel(show = False)
     #plot_base_linvel()
-    plot_com_vel_acc_and_root_linvel()
+    #plot_com_vel_acc_and_root_linvel()
     #plot_ground_reaction_force(show = False)
     #fig, ax = plot_joint_torque_overlay(show = False)
     #plot_base_pos(show = False)
@@ -442,11 +471,6 @@ if __name__ == "__main__":
     #plot_joint_torque_overlay(joint_names=to_plot)
     #plot_root_lin_and_angvel(show = False)
     #print("Contact State: ", real_data.contact_state)
-    #fig, axes = plt.subplots(1, 1, sharex=True, figsize=(10, max(2.5, 2.2)), dpi=120)
-    #axes.plot(real_data.timestamp, real_data.contact_state[:, 0], label="Body")
-    #axes.plot(real_data.timestamp, real_data.contact_state[:, 3], label="LF")
-    #axes.plot(real_data.timestamp, real_data.contact_state[:, 4], label="RF")
-    #axes.legend()
     #plot_obs()
     #plt.show()
     #fig, axes = plt.subplots(1, 1, sharex=True, figsize=(10, max(2.5, 2.2)), dpi=120)
@@ -461,4 +485,5 @@ if __name__ == "__main__":
     #idxs = _get_joint_indices(real_data, to_plot)
     #axes.set_title("Joint Torque")
     #axes.plot(real_data.real_torque[:, idxs[0]])
-    plt.show()  
+    #plot_contact_state()
+    plt.show()

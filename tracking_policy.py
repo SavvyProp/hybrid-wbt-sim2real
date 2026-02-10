@@ -1,5 +1,4 @@
 import numpy as np
-from ctrl.ft import FTController
 from ctrl.pd import PDController
 from ctrl.lcc import LCCController
 from lowctrl.contact import contact_force_world
@@ -12,8 +11,8 @@ mj_model = mujoco.MjModel.from_xml_path('models/booster_t1_pgnd/t1_29.xml')
 data = mujoco.MjData(mj_model)
 viewer = mujoco.viewer.launch_passive(mj_model, data)
 
-run = "lafan_jumps"
-model = "pd"
+run = "HDM_WT"
+model = "ft"
 if model == "ft":
     controller = LCCController(mj_model, 
                             policy="data/{}/{}/policy.onnx".format(model, run),

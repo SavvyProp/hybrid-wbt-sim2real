@@ -233,6 +233,11 @@ class RealDataLoader:
         self.joint_names = joint_names
         self.name_to_idx = {name: i for i, name in enumerate(joint_names)}
 
+        # Calculate calc joint torque
+        kp = bids["p_gains"]
+        kd = bids["d_gains"]
+        self.calc_tau = kp * (dof_targets - self.joint_pos) + kd * (0 - self.joint_vel) + self.u_ff
+
     def print_first_data(self):
         print("First data sample:")
         print("  joint_pos:", self.joint_pos[0])
@@ -267,3 +272,5 @@ class IsaacDataLoader:
         self.dof_targets = data["sim_des_joint_pos"][:, 0, :29]
         self.u_ff = data["sim_ff_torque"][:, 0, :29][:, bids["isaac_to_mj"]]
         self.observation = data["sim_obs"][:, 0, :]
+        action = data["sim_action"][:, 0, :]
+        self.contact_state = action[:, 29 + 3: 29 + 3 + 5]

@@ -8,6 +8,7 @@ real_data = RealDataLoader("data/real_ft/HDM_WT/booster_obs_log.csv", ref_data)
 
 to_plot = [
     "Left_Ankle_Roll",
+    "Right_Ankle_Roll"
 ]
 
 
@@ -76,20 +77,24 @@ def plot_real_torque(real_data: RealDataLoader, joint_names: list[str] | None = 
     t = _as_time(real_data)
     tau = np.asarray(real_data.real_torque)
     uff = np.asarray(real_data.u_ff)
+    calc_tau = np.asarray(real_data.calc_tau)
 
     # Align lengths
     t1, tau = _ensure_same_length(t, tau, "real_torque")
     t2, uff = _ensure_same_length(t, uff, "u_ff")
+    t3, calc_tau = _ensure_same_length(t, calc_tau, "calc_tau")
     n = min(len(t1), len(t2))
     t = t1[:n]
     tau = tau[:n]
     uff = uff[:n]
+    calc_tau = calc_tau[:n]
 
     if joint_names is None:
         fig, ax = plt.subplots(figsize=(12, 5))
         for i in range(tau.shape[1]):
             ax.plot(t, tau[:, i], label=f"tau[{i}]")
             ax.plot(t, uff[:, i], linestyle="--", label=f"u_ff[{i}]")
+            ax.plot(t, calc_tau[:, i], linestyle=":", label=f"calc_tau[{i}]") 
         ax.set_title("Real torque vs u_ff")
         ax.set_xlabel("timestamp (s)")
         ax.set_ylabel("Nm")
@@ -104,6 +109,7 @@ def plot_real_torque(real_data: RealDataLoader, joint_names: list[str] | None = 
         i = idxs[j]
         ax.plot(t, tau[:, i], label=f"{name} tau")
         ax.plot(t, uff[:, i], linestyle="--", label=f"{name} u_ff")
+        ax.plot(t, calc_tau[:, i], linestyle=":", label=f"calc_tau[{i}]") 
     ax.set_title("Real torque vs u_ff (selected joints)")
     ax.set_xlabel("timestamp (s)")
     ax.set_ylabel("Nm")
@@ -139,8 +145,8 @@ def plot_low_high_freq(real_data: RealDataLoader, joint_names: list[str]):
         high1 = high1[:n]
 
         fig, ax = plt.subplots(figsize=(12, 5))
-        ax.plot(low1, label="low")
-        ax.plot(high1, linestyle="--", label="high")
+        ax.plot(t, low1, label="low")
+        ax.plot(t, high1, linestyle="--", label="high")
         ax.set_title("Low/High frequency signals")
         ax.set_xlabel("timestamp (s)")
         ax.set_ylabel("(s)")
@@ -185,7 +191,7 @@ def plot_raw_linvel_vs_root_linvel_b(real_data: RealDataLoader):
     fig, ax = plt.subplots(figsize=(12, 5))
     for i, axis in enumerate(["x", "y", "z"]):
         ax.plot(t, raw[:, i], label=f"raw {axis}")
-        ax.plot(t, base[:, i], linestyle="--", label=f"root_linvel_b {axis}")
+        #ax.plot(t, base[:, i], linestyle="--", label=f"root_linvel_b {axis}")
     ax.set_title("raw_linvel vs root_linvel_b")
     ax.set_xlabel("timestamp (s)")
     ax.set_ylabel("m/s")
@@ -243,6 +249,47 @@ def plot_joint_velocities(real_data: RealDataLoader, joint_names: list[str] | No
     labels = [f"{n} qd" for n in joint_names]
     return _plot_multichannel(t, qd[:, idxs], labels, "Joint velocities (selected joints)", "rad/s")
 
+def plot_joint_velocities_delta(real_data: RealDataLoader, joint_names: list[str] | None = None):
+    t = _as_time(real_data)
+    qd = np.asarray(real_data.joint_vel)
+    q = np.asarray(real_data.joint_pos)
+    q_d_hat = (q[1:] - q[:-1]) / np.diff(t)[:, None]
+
+
+    # Align lengths
+    t1, qd = _ensure_same_length(t, qd, "real_torque")
+    t2, q_d_hat = _ensure_same_length(t, q_d_hat, "u_ff")
+    n = min(len(t1), len(t2))
+    t = t1[:n]
+    qd = qd[:n]
+    q_d_hat = q_d_hat[:n]
+
+    if joint_names is None:
+        fig, ax = plt.subplots(figsize=(12, 5))
+        for i in range(qd.shape[1]):
+            ax.plot(t, qd[:, i], label=f"sensor vel [{i}]")
+            ax.plot(t, q_d_hat[:, i], linestyle="--", label=f"diff q[{i}]")
+        ax.set_title("Joint vel")
+        ax.set_xlabel("timestamp (s)")
+        ax.set_ylabel("rad/s")
+        ax.grid(True)
+        ax.legend(loc="best", ncol=2)
+        fig.tight_layout()
+        return fig, ax
+
+    idxs = _get_joint_indices(real_data, joint_names)
+    fig, ax = plt.subplots(figsize=(12, 5))
+    for j, name in enumerate(joint_names):
+        i = idxs[j]
+        ax.plot(t, qd[:, i], label=f"{name} sensor vel")
+        ax.plot(t, q_d_hat[:, i], linestyle="--", label=f"{name} diff q")
+    ax.set_title("Joint Velocity Diff")
+    ax.set_xlabel("timestamp (s)")
+    ax.set_ylabel("rad/s")
+    ax.grid(True)
+    ax.legend(loc="best")
+    fig.tight_layout()
+    return fig, ax
 
 def plot_ground_reaction_force(
     real: RealDataLoader = real_data,
@@ -303,7 +350,6 @@ def plot_contact_state():
     axes.plot(real_data.timestamp, real_data.contact_state[:, 4], label="RF")
     axes.legend()
 
-
 # Minimal usage
 if __name__ == "__main__":
     plot_joint_pos_and_targets(real_data, to_plot)
@@ -313,7 +359,7 @@ if __name__ == "__main__":
     plot_raw_linvel_vs_root_linvel_b(real_data)
     plot_grav_vec(real_data)
     plot_com_angvel_xyz(real_data)
-    plot_joint_velocities(real_data, to_plot)
+    plot_joint_velocities_delta(real_data, to_plot)
     plot_ground_reaction_force(real_data)
     plot_contact_state()
     plt.show()
